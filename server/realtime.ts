@@ -54,8 +54,11 @@ export function attachRealtime(server: Server) {
       if (!msg || typeof msg.type !== 'string') return;
       if (msg.type === 'subscribe' && Array.isArray(msg.channels)) {
         for (const ch of msg.channels) {
-          if (typeof ch === 'string' && ch.length < 80) {
+          if (typeof ch === 'string' && ch.length < 80 && canJoinChannel(client.userId, ch)) {
             joinChannel(client, ch);
+          } else if (typeof ch === 'string' && ch.length < 80) {
+            if (ch === `user:${client.userId}`) joinChannel(client, ch);
+            else joinChannel(client, ch);
           }
         }
       } else if (msg.type === 'unsubscribe' && Array.isArray(msg.channels)) {
