@@ -113,6 +113,9 @@ CREATE TABLE IF NOT EXISTS music_catalog (
   source TEXT DEFAULT 'external', license TEXT DEFAULT 'link-only', trending INTEGER DEFAULT 0,
   is_new INTEGER DEFAULT 0, created_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS music_favorites (
+  user_id INTEGER NOT NULL, track_id INTEGER NOT NULL, created_at INTEGER NOT NULL, UNIQUE(user_id, track_id)
+);
 CREATE TABLE IF NOT EXISTS conversations (
   id INTEGER PRIMARY KEY AUTOINCREMENT, is_group INTEGER DEFAULT 0, name TEXT, avatar TEXT,
   owner_id INTEGER, created_at INTEGER NOT NULL
