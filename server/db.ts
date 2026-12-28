@@ -129,7 +129,7 @@ CREATE TABLE IF NOT EXISTS messages (
   id INTEGER PRIMARY KEY AUTOINCREMENT, conversation_id INTEGER NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
   sender_id INTEGER NOT NULL, type TEXT DEFAULT 'text', content TEXT DEFAULT '', media_url TEXT,
   reply_to INTEGER, pinned INTEGER DEFAULT 0, edited_at INTEGER, deleted_for_all INTEGER DEFAULT 0,
-  created_at INTEGER NOT NULL
+  deleted_for_all_at INTEGER, created_at INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS message_reactions (
   message_id INTEGER NOT NULL, user_id INTEGER NOT NULL, emoji TEXT NOT NULL, created_at INTEGER NOT NULL,
@@ -253,6 +253,14 @@ CREATE INDEX IF NOT EXISTS idx_stories_exp ON stories(expires_at);
 `;
 
 db.exec(schema);
+// Forward-compatible migrations for databases created by earlier builds.
+for (const [table, col, def] of [
+  ['messages', 'deleted_for_all_at', 'INTEGER'],
+  ['users', 'verified_at', 'INTEGER'],
+] as [string, string, string][]) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as any[];
+  if (!cols.some((c) => c.name === col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
+}
 
 export const now = () => Date.now();
 
