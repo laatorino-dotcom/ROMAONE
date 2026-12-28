@@ -183,7 +183,7 @@ router.post('/posts', requireAuth, rateLimit('post', 20, 60000), (req, res) => {
   const insTag = db.prepare('INSERT OR IGNORE INTO post_hashtags (post_id, tag) VALUES (?,?)');
   extractHashtags(content).forEach((t) => insTag.run(postId, t));
 
-  tagged.forEach((tid) => notify(tid, 'tag', req.user!.id, postId, 'tagged you in a post'));
+  tagged.forEach((tid: number) => notify(tid, 'tag', req.user!.id, postId, 'tagged you in a post'));
   // @mentions
   const mentionRe = /@([a-zA-Z0-9_.]{3,24})/g;
   let m: RegExpExecArray | null;

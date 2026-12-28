@@ -58,7 +58,7 @@ router.get('/users/:id', (req, res) => {
     )
     .all(id);
   const isSelf = viewerId === id;
-  const isFriend = u.friendship === 'friends';
+  const isFriend = (u as any).friendship === 'friends';
   const canSee = isSelf || !row.is_private || isFriend;
   res.json({
     user: u,

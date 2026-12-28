@@ -829,7 +829,8 @@ router.post('/calls/start', requireAuth, rateLimit('call-start', 30, 60000), asy
       (m) => m.user_id,
     );
   } else if (Array.isArray(body.user_ids)) {
-    targets = [...new Set(body.user_ids.map((v: any) => parseId(v)).filter((v: number) => v !== me.id))];
+    const rawIds: number[] = body.user_ids.map((v: any) => parseId(v));
+    targets = Array.from(new Set<number>(rawIds.filter((v) => v !== me.id)));
   } else if (body.callee_id) {
     targets = [parseId(body.callee_id)];
   }
