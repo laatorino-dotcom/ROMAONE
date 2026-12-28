@@ -54,12 +54,7 @@ export function attachRealtime(server: Server) {
       if (!msg || typeof msg.type !== 'string') return;
       if (msg.type === 'subscribe' && Array.isArray(msg.channels)) {
         for (const ch of msg.channels) {
-          if (typeof ch === 'string' && ch.length < 80 && canJoinChannel(client.userId, ch)) {
-            joinChannel(client, ch);
-          } else if (typeof ch === 'string' && ch.length < 80) {
-            if (ch === `user:${client.userId}`) joinChannel(client, ch);
-            else joinChannel(client, ch);
-          }
+          if (typeof ch === 'string' && ch.length < 80 && canJoinChannel(client.userId, ch)) joinChannel(client, ch);
         }
       } else if (msg.type === 'unsubscribe' && Array.isArray(msg.channels)) {
         for (const ch of msg.channels) leaveChannel(client, ch);
@@ -72,13 +67,13 @@ export function attachRealtime(server: Server) {
           kind: msg.kind,
           data: msg.data,
         };
-        if (msg.to) {
+        if (msg.to && Number.isInteger(Number(msg.to))) {
           pushUser(Number(msg.to), payload);
-        } else if (typeof msg.channel === 'string') {
+        } else if (typeof msg.channel === 'string' && canJoinChannel(client.userId, msg.channel)) {
           pushChannel(msg.channel, payload, client.userId);
         }
       } else if (msg.type === 'typing') {
-        if (typeof msg.channel === 'string') {
+        if (typeof msg.channel === 'string' && canJoinChannel(client.userId, msg.channel)) {
           pushChannel(msg.channel, { type: 'typing', channel: msg.channel, userId: client.userId }, client.userId);
         }
       } else if (msg.type === 'ping') {
@@ -99,6 +94,20 @@ export function attachRealtime(server: Server) {
   });
 
   return wss;
+}
+
+/** Only allows a socket to receive channels it is entitled to. */
+function canJoinChannel(userId: number, ch: string): boolean {
+  if (ch === 'feed:public' || ch === 'feed:stories' || ch === 'feed:live') return true;
+  if (ch === `user:${userId}`) return true;
+  const m = /^(conv|live|battle|call):(\d+)$/.exec(ch);
+  if (!m) return false;
+  const id = Number(m[2]);
+  if (m[1] === 'conv') return !!db.prepare('SELECT 1 FROM conversation_members WHERE conversation_id = ? AND user_id = ?').get(id, userId);
+  if (m[1] === 'live') return !!db.prepare('SELECT id FROM live_streams WHERE id = ?').get(id);
+  if (m[1] === 'battle') return !!db.prepare('SELECT id FROM battles WHERE id = ? AND (host_id = ? OR opponent_id = ?)').get(id, userId, userId);
+  if (m[1] === 'call') return !!db.prepare('SELECT 1 FROM call_participants WHERE call_id = ? AND user_id = ?').get(id, userId);
+  return false;
 }
 
 function joinChannel(client: Client, ch: string) {
