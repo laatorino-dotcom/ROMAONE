@@ -305,6 +305,19 @@ function levelOf(kind: 'creator' | 'gifter', v: number): number {
   return (row as any)?.level || 0;
 }
 
+/** Re-evaluates every user after an admin changes thresholds. Levels/badges are granted automatically. */
+export function recomputeAllAwards() {
+  const users = db.prepare('SELECT id FROM users').all() as any[];
+  const run = db.transaction(() => {
+    for (const u of users) {
+      recomputeAwards(u.id, 'creator');
+      recomputeAwards(u.id, 'gifter');
+    }
+  });
+  run();
+  return users.length;
+}
+
 export function getAwards() {
   return {
     creatorLevels: db.prepare('SELECT * FROM creator_levels ORDER BY level').all(),
